@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How long have you been ~? Chat Drill</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #f3f4f6;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 1.5rem 1rem;
+  }
+  .container { width: 100%; max-width: 440px; }
+
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: .75rem;
+  }
+  .top-bar .label { font-size: 13px; color: #6b7280; }
+  .top-bar .label span { font-weight: 600; color: #111827; }
+  .dots { display: flex; gap: 5px; }
+  .dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: #d1d5db; transition: background .3s;
+  }
+  .dot.correct { background: #22c55e; }
+  .dot.wrong   { background: #ef4444; }
+
+  .chat-card {
+    background: #fff;
+    border-radius: 16px;
+    border: 1px solid #e5e7eb;
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0,0,0,.06);
+  }
+
+  .chat-header {
+    background: #fff;
+    border-bottom: 1px solid #f0f0f0;
+    padding: 11px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: #dbeafe;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .chat-header .name { font-size: 14px; font-weight: 600; color: #111827; }
+  .chat-header .status { font-size: 11px; color: #22c55e; }
+  .scene-badge {
+    margin-left: auto;
+    font-size: 11px;
+    background: #f3f4f6;
+    color: #6b7280;
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+
+  .messages {
+    height: 300px;
+    overflow-y: auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: #fafafa;
+  }
+
+  .bubble-wrap { display: flex; flex-direction: column; }
+  .bubble-wrap.alex { align-items: flex-start; }
+  .bubble-wrap.user { align-items: flex-end; }
+  .bubble-name { font-size: 10px; color: #9ca3af; margin-bottom: 2px; margin-left: 4px; }
+
+  .bubble {
+    max-width: 82%;
+    padding: 9px 13px;
+    font-size: 14px;
+    line-height: 1.55;
+    word-break: break-word;
+  }
+  .bubble.alex {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 16px 16px 16px 4px;
+    color: #111827;
+  }
+  .bubble.user {
+    background: #2563eb;
+    color: #fff;
+    border-radius: 16px 16px 4px 16px;
+  }
+  .typing-dots {
+    font-size: 20px;
+    letter-spacing: 2px;
+    color: #9ca3af;
+    padding: 9px 14px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 16px 16px 16px 4px;
+  }
+
+  .input-area {
+    border-top: 1px solid #f0f0f0;
+    padding: 10px 12px;
+    background: #fff;
+  }
+  .hint-label {
+    font-size: 11px;
+    color: #9ca3af;
+    margin-bottom: 6px;
+    display: none;
+  }
+  .input-row { display: flex; gap: 8px; }
+  .input-row input {
+    flex: 1;
+    font-size: 14px;
+    border: 1px solid #e5e7eb;
+    border-radius: 20px;
+    padding: 8px 14px;
+    outline: none;
+    background: #f9fafb;
+    transition: border .15s;
+  }
+  .input-row input:focus { border-color: #2563eb; background: #fff; }
+  .input-row input:disabled { background: #f3f4f6; color: #9ca3af; }
+  .send-btn {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: #2563eb;
+    border: none;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: background .15s;
+  }
+  .send-btn:hover { background: #1d4ed8; }
+  .send-btn i { font-size: 15px; color: #fff; }
+
+  .feedback {
+    display: none;
+    margin-top: .75rem;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  .feedback.correct {
+    background: #f0fdf4; border: 1px solid #86efac; color: #166534;
+  }
+  .feedback.wrong {
+    background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b;
+  }
+
+  .next-wrap { display: none; margin-top: .75rem; text-align: right; }
+  .next-btn {
+    font-size: 13px; padding: 7px 20px;
+    border-radius: 20px;
+    border: 1px solid #e5e7eb;
+    background: #fff; cursor: pointer;
+    transition: background .15s;
+  }
+  .next-btn:hover { background: #f3f4f6; }
+
+  .result-card {
+    display: none;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    padding: 2rem;
+    text-align: center;
+    margin-top: .75rem;
+    box-shadow: 0 2px 12px rgba(0,0,0,.06);
+  }
+  .result-score { font-size: 36px; font-weight: 700; color: #111827; margin-bottom: .4rem; }
+  .result-msg { font-size: 14px; color: #6b7280; margin-bottom: 1.25rem; }
+  .reset-btn {
+    font-size: 13px; padding: 8px 24px;
+    border-radius: 20px;
+    border: 1px solid #e5e7eb;
+    background: #fff; cursor: pointer;
+    transition: background .15s;
+  }
+  .reset-btn:hover { background: #f3f4f6; }
+
+  .bottom-bar {
+    margin-top: .5rem;
+    text-align: right;
+  }
+  .small-reset {
+    font-size: 11px; padding: 3px 12px;
+    border-radius: 20px;
+    border: 1px solid #e5e7eb;
+    background: transparent;
+    color: #9ca3af; cursor: pointer;
+  }
+
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(5px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+  .animate { animation: fadeUp .2s ease; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="top-bar">
+    <div class="label">場面 <span id="scene-num">1</span> / 5</div>
+    <div class="dots" id="scene-dots"></div>
+    <div class="label">score: <span id="score">0</span></div>
+  </div>
+
+  <div class="chat-card">
+    <div class="chat-header">
+      <div class="avatar">😊</div>
+      <div>
+        <div class="name">Alex</div>
+        <div class="status">● online</div>
+      </div>
+      <div class="scene-badge" id="scene-label"></div>
+    </div>
+
+    <div class="messages" id="chat-messages"></div>
+
+    <div class="input-area">
+      <div class="hint-label" id="hint-label"></div>
+      <div class="input-row">
+        <input id="user-input" type="text" placeholder="会話が流れるまで待ってね..." disabled />
+        <button class="send-btn" onclick="handleSend()">
+          <i class="ti ti-send"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="feedback" id="feedback-card"></div>
+
+  <div class="next-wrap" id="next-wrap">
+    <button class="next-btn" id="next-btn" onclick="nextScene()">次の場面 →</button>
+  </div>
+
+  <div class="result-card" id="result-card">
+    <div class="result-score" id="final-score"></div>
+    <div class="result-msg" id="final-msg"></div>
+    <button class="reset-btn" onclick="resetAll()">もう一度 ↺</button>
+  </div>
+
+  <div class="bottom-bar">
+    <button class="small-reset" onclick="resetAll()">↺ reset</button>
+  </div>
+
+</div>
+
+<script>
+const SCENES = [
+  {
+    label:"📚 勉強",
+    dialogue:[
+      { from:'alex', text:"Hi! Are you busy?" },
+      { from:'user', text:"Yes. I'm studying now." },
+      { from:'alex', text:"How long have you been studying?" },
+    ],
+    hint:"I have been studying for ~. / since ~. と答えよう",
+    accept:[
+      "i have been studying for","i've been studying for",
+      "i have been studying since","i've been studying since",
+      "for one hour","for two hours","for three hours","for an hour","for about",
+      "since this morning","since noon","since one","since two","since three",
+      "since four","since five","since six","since seven","since eight","since nine"
+    ],
+    model:"I have been studying for two hours.",
+    explanation:"for + 時間（for two hours）か since + 時点（since this morning）で答えます。"
+  },
+  {
+    label:"🎮 ゲーム",
+    dialogue:[
+      { from:'alex', text:"Hi! What are you doing?" },
+      { from:'user', text:"I'm playing a video game." },
+      { from:'alex', text:"How long have you been playing?" },
+    ],
+    hint:"I have been playing for ~. / since ~. と答えよう",
+    accept:[
+      "i have been playing for","i've been playing for",
+      "i have been playing since","i've been playing since",
+      "for one hour","for two hours","for three hours","for an hour","for about",
+      "for thirty minutes","for 30 minutes","since this morning","since noon",
+      "since one","since two","since three","since four","since lunch"
+    ],
+    model:"I have been playing for three hours.",
+    explanation:"動詞 play → playing に変えて、for や since とセットで使います。"
+  },
+  {
+    label:"🏃 ランニング",
+    dialogue:[
+      { from:'alex', text:"Hi! You look tired." },
+      { from:'user', text:"Yes. I'm running." },
+      { from:'alex', text:"How long have you been running?" },
+    ],
+    hint:"I have been running for ~. / since ~. と答えよう",
+    accept:[
+      "i have been running for","i've been running for",
+      "i have been running since","i've been running since",
+      "for thirty minutes","for 30 minutes","for one hour","for an hour",
+      "for about","for twenty minutes","for 20 minutes",
+      "since six","since seven","since eight","since this morning"
+    ],
+    model:"I have been running for thirty minutes.",
+    explanation:"run → running。for thirty minutes（30分間）もよく使う表現です。"
+  },
+  {
+    label:"🎵 ピアノ",
+    dialogue:[
+      { from:'alex', text:"Hi! Is that you playing piano?" },
+      { from:'user', text:"Yes. I'm practicing now." },
+      { from:'alex', text:"How long have you been playing the piano?" },
+    ],
+    hint:"I have been playing for ~. / since ~. と答えよう",
+    accept:[
+      "i have been playing for","i've been playing for",
+      "i have been playing since","i've been playing since",
+      "for one hour","for an hour","for two hours","for about",
+      "for thirty minutes","for 30 minutes","since this morning",
+      "since noon","since one","since two","since three","since four","since five"
+    ],
+    model:"I have been playing for one hour.",
+    explanation:"since I got home（家に帰ってからずっと）のように since + 節も使えます。"
+  },
+  {
+    label:"📺 テレビ",
+    dialogue:[
+      { from:'alex', text:"Hi! What are you watching?" },
+      { from:'user', text:"I'm watching TV." },
+      { from:'alex', text:"How long have you been watching TV?" },
+    ],
+    hint:"I have been watching for ~. / since ~. と答えよう",
+    accept:[
+      "i have been watching for","i've been watching for",
+      "i have been watching since","i've been watching since",
+      "i have been watching tv for","i've been watching tv for",
+      "for one hour","for two hours","for an hour","for about",
+      "for thirty minutes","for 30 minutes",
+      "since this afternoon","since noon","since one","since two",
+      "since three","since four","since five","since lunch"
+    ],
+    model:"I have been watching TV for two hours.",
+    explanation:"watch → watching。for two hours（2時間）など、具体的な時間を入れると自然です。"
+  }
+];
+
+let currentScene=0, score=0, waitingInput=false;
+
+function buildDots(){
+  const c=document.getElementById('scene-dots'); c.innerHTML='';
+  SCENES.forEach((_,i)=>{
+    const d=document.createElement('div');
+    d.className='dot'; d.id='sdot-'+i;
+    c.appendChild(d);
+  });
+}
+
+function clearChat(){ document.getElementById('chat-messages').innerHTML=''; }
+
+function addBubble(from, text){
+  const container=document.getElementById('chat-messages');
+  const isUser=from==='user';
+  const wrap=document.createElement('div');
+  wrap.className='bubble-wrap '+(isUser?'user':'alex');
+  if(!isUser){
+    const n=document.createElement('div');
+    n.className='bubble-name'; n.textContent='Alex';
+    wrap.appendChild(n);
+  }
+  const bubble=document.createElement('div');
+  bubble.className='bubble animate '+(isUser?'user':'alex');
+  bubble.textContent=text;
+  wrap.appendChild(bubble);
+  container.appendChild(wrap);
+  container.scrollTop=container.scrollHeight;
+}
+
+function addTyping(){
+  const container=document.getElementById('chat-messages');
+  const wrap=document.createElement('div');
+  wrap.className='bubble-wrap alex'; wrap.id='typing-wrap';
+  const n=document.createElement('div');
+  n.className='bubble-name'; n.textContent='Alex';
+  const b=document.createElement('div');
+  b.className='typing-dots'; b.textContent='···';
+  wrap.appendChild(n); wrap.appendChild(b);
+  container.appendChild(wrap);
+  container.scrollTop=container.scrollHeight;
+}
+function removeTyping(){ const el=document.getElementById('typing-wrap'); if(el)el.remove(); }
+
+function playDialogue(lines, onDone){
+  let i=0;
+  function next(){
+    if(i>=lines.length){ onDone(); return; }
+    const line=lines[i++];
+    if(line.from==='alex'){
+      addTyping();
+      setTimeout(()=>{ removeTyping(); addBubble('alex',line.text); setTimeout(next,500); },900);
+    } else {
+      setTimeout(()=>{ addBubble('user',line.text); setTimeout(next,450); },350);
+    }
+  }
+  next();
+}
+
+function enableInput(hint){
+  const inp=document.getElementById('user-input');
+  const hl=document.getElementById('hint-label');
+  inp.disabled=false; inp.placeholder='Type your answer...'; inp.value=''; inp.focus();
+  hl.textContent='💡 '+hint; hl.style.display='block';
+  waitingInput=true;
+}
+function disableInput(){
+  const inp=document.getElementById('user-input');
+  inp.disabled=true; inp.placeholder='会話が流れるまで待ってね...';
+  document.getElementById('hint-label').style.display='none';
+  waitingInput=false;
+}
+
+function normalize(str){
+  return str.toLowerCase().trim()
+    .replace(/['']/g,"'").replace(/[.,!?]/g,'').replace(/\s+/g,' ');
+}
+
+function handleSend(){
+  if(!waitingInput) return;
+  const inp=document.getElementById('user-input');
+  const raw=inp.value.trim(); if(!raw) return;
+  const scene=SCENES[currentScene];
+  const norm=normalize(raw);
+  const correct=scene.accept.some(a=>norm.startsWith(normalize(a))||norm.includes(normalize(a)));
+  addBubble('user',raw);
+  disableInput();
+  if(correct) score++;
+  document.getElementById('score').textContent=score;
+  const dot=document.getElementById('sdot-'+currentScene);
+  if(dot){ dot.classList.remove('correct','wrong'); dot.classList.add(correct?'correct':'wrong'); }
+  const fb=document.getElementById('feedback-card');
+  fb.style.display='block';
+  fb.className='feedback '+(correct?'correct':'wrong');
+  fb.innerHTML=correct
+    ? `<strong>✓ Great!</strong><br>${scene.explanation}`
+    : `<strong>✗ Not quite.</strong><br>Model: <strong>${scene.model}</strong><br><span style="font-size:12px;">${scene.explanation}</span>`;
+  const nw=document.getElementById('next-wrap');
+  const nb=document.getElementById('next-btn');
+  nw.style.display='block';
+  nb.textContent=currentScene<SCENES.length-1?'次の場面 →':'結果を見る →';
+}
+
+function nextScene(){
+  currentScene++;
+  document.getElementById('feedback-card').style.display='none';
+  document.getElementById('next-wrap').style.display='none';
+  if(currentScene>=SCENES.length){ showResult(); return; }
+  loadScene(currentScene);
+}
+
+function loadScene(idx){
+  const scene=SCENES[idx];
+  document.getElementById('scene-num').textContent=idx+1;
+  document.getElementById('scene-label').textContent=scene.label;
+  clearChat(); disableInput();
+  playDialogue(scene.dialogue,()=>enableInput(scene.hint));
+}
+
+function showResult(){
+  document.getElementById('result-card').style.display='block';
+  const pct=Math.round(score/SCENES.length*100);
+  document.getElementById('final-score').textContent=score+' / '+SCENES.length;
+  let msg='';
+  if(pct===100) msg='🎉 Perfect! for と since を完璧に使えました！';
+  else if(pct>=80) msg='👍 Great! あと少しで完璧です。';
+  else if(pct>=60) msg='💪 Good! for と since の使い分けを意識してみよう。';
+  else           msg='📖 for + 時間、since + 時点をもう一度確認してチャレンジ！';
+  document.getElementById('final-msg').textContent=msg;
+}
+
+function resetAll(){
+  currentScene=0; score=0;
+  document.getElementById('score').textContent='0';
+  document.getElementById('feedback-card').style.display='none';
+  document.getElementById('next-wrap').style.display='none';
+  document.getElementById('result-card').style.display='none';
+  buildDots(); loadScene(0);
+}
+
+document.getElementById('user-input').addEventListener('keydown',e=>{
+  if(e.key==='Enter') handleSend();
+});
+
+buildDots(); loadScene(0);
+</script>
+</body>
+</html>
